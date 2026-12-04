@@ -58,6 +58,7 @@
         .dato-desarrollo { border-left-color: #00b894; }
         .dato-estudios { border-left-color: #6c5ce7; }
         .dato-vacunas { border-left-color: #00cec9; }
+        .dato-machine { border-left-color: #27ae60; }
         .dato-citas { border-left-color: #0984e3; }
         
         .dato-clave h3 { margin: 0; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
@@ -75,6 +76,15 @@
         .progress-bg { background-color: var(--bg-tab); border-radius: 20px; height: 25px; width: 100%; overflow: hidden; }
         .progress-fill { background: linear-gradient(90deg, #fd79a8, #e84393); height: 100%; width: 0%; border-radius: 20px; transition: width 1s ease-in-out; }
         .progress-text { margin-top: 5px; font-size: 0.9rem; color: var(--text-muted); font-weight: bold; }
+
+        /* MÁQUINA DEL TIEMPO */
+        .time-machine-container { margin-top: 12px; margin-bottom: 12px; }
+        .machine-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+        .input-mini { width: 70px !important; padding: 8px !important; text-align: center; }
+        .label-mini { font-size: 0.9rem; color: var(--text-muted); margin-right: 8px; font-weight: bold; }
+        .btn-mini { background-color: #27ae60; color: white; border: none; padding: 10px 15px; border-radius: 10px; cursor: pointer; font-weight: bold; margin-left: auto; transition: 0.3s; }
+        .btn-mini:hover { background-color: #219150; }
+        .machine-result { margin-top: 12px; font-size: 1rem; color: #27ae60; font-weight: bold; text-align: center; background: var(--bg-card); padding: 10px; border-radius: 10px; border: 1px dashed #27ae60; display: none; }
 
         /* BOTONES DE AGENDA MÉDICA */
         .citas-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
@@ -202,7 +212,23 @@
                 <p id="fpp-texto">--/--/----</p>
             </div>
 
-            <!-- NUEVO: AGENDAR CITA CON DR. KU VALENCIA JORGE CARLOS -->
+            <!-- MÁQUINA DEL TIEMPO -->
+            <div class="time-machine-container no-print">
+                <div class="dato-clave dato-machine">
+                    <h3>🔮 Máquina del Tiempo</h3>
+                    <p style="font-size: 0.9rem; font-weight: normal; margin-bottom: 5px;">¿En qué fecha cumpliré cierta semana?</p>
+                    <div class="machine-controls">
+                        <input type="number" id="tm-semanas" class="input-mini" placeholder="Sem" min="1" max="42">
+                        <span class="label-mini">Sem</span>
+                        <input type="number" id="tm-dias" class="input-mini" placeholder="Días" min="0" max="6" value="0">
+                        <span class="label-mini">Días</span>
+                        <button onclick="calcularTimeMachine()" class="btn-mini">Ver Fecha</button>
+                    </div>
+                    <div id="resultado-maquina" class="machine-result"></div>
+                </div>
+            </div>
+
+            <!-- AGENDAR CITA CON DR. KU VALENCIA JORGE CARLOS -->
             <div class="dato-clave dato-citas no-print">
                 <h3>🩺 Agendar Consulta Prenatal</h3>
                 <p style="font-size: 0.95rem; font-weight: normal; margin-top: 6px; line-height: 1.4;">
@@ -239,6 +265,8 @@
             localStorage.setItem('temaEmbarazo', esOscuro ? 'oscuro' : 'claro');
         }
         inicializarTema();
+
+        let fechaInicioGlobal = null;
 
         // CÁLCULO AUTOMÁTICO DE EDAD DESDE FECHA DE NACIMIENTO (CON OPCIÓN MANUAL)
         function calcularEdadDesdeNacimiento() {
@@ -423,6 +451,7 @@
                 fppCalculada.setDate(fechaInicio.getDate() + 280);
             }
 
+            fechaInicioGlobal = new Date(fechaInicio);
             const diferenciaTiempo = hoy - fechaInicio;
             const diasTotales = Math.floor(diferenciaTiempo / (1000 * 60 * 60 * 24));
             if (diasTotales < 0 && tabFum) return alert("La fecha seleccionada es futura.");
@@ -482,6 +511,7 @@
             document.getElementById('barra-texto').innerText = `${porcentaje.toFixed(1)}% Completado`;
             
             document.getElementById('resultado').style.display = 'block';
+            document.getElementById('resultado-maquina').style.display = 'none';
 
             datosCompartir = {
                 nombre: nombre,
@@ -491,6 +521,26 @@
                 fruta: infoActual.fruta,
                 fpp: fppCalculada.toLocaleDateString('es-ES', opts)
             };
+        }
+
+        function calcularTimeMachine() {
+            const semanasObj = parseInt(document.getElementById('tm-semanas').value);
+            const diasObj = parseInt(document.getElementById('tm-dias').value) || 0;
+            if (!semanasObj && semanasObj !== 0) return alert("Ingresa las semanas.");
+            if (diasObj < 0 || diasObj > 6) return alert("Los días deben ser entre 0 y 6.");
+            if (!fechaInicioGlobal) return alert("Primero calcula los datos de tu embarazo.");
+
+            const diasTotalesASumar = (semanasObj * 7) + diasObj;
+            const fechaFutura = new Date(fechaInicioGlobal);
+            fechaFutura.setDate(fechaInicioGlobal.getDate() + diasTotalesASumar);
+
+            const opts = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+            let fechaTexto = fechaFutura.toLocaleDateString('es-ES', opts);
+            fechaTexto = fechaTexto.charAt(0).toUpperCase() + fechaTexto.slice(1);
+
+            const divRes = document.getElementById('resultado-maquina');
+            divRes.style.display = 'block';
+            divRes.innerHTML = `Tendrás ${semanasObj} sem + ${diasObj} días el:<br><span style="color:var(--text-main); font-size:1.15rem;">${fechaTexto}</span>`;
         }
 
         function reiniciarCalculadora() {
@@ -503,7 +553,11 @@
             document.getElementById('fecha-eco-prev').value = '';
             document.getElementById('eco-sem').value = '';
             document.getElementById('eco-dias').value = '';
+            document.getElementById('tm-semanas').value = '';
+            document.getElementById('tm-dias').value = '0';
             document.getElementById('resultado').style.display = 'none';
+            document.getElementById('resultado-maquina').style.display = 'none';
+            fechaInicioGlobal = null;
         }
 
         // AGENDAR DIRECTAMENTE CON EL DR. KU VALENCIA JORGE CARLOS VÍA WHATSAPP
@@ -520,7 +574,6 @@
             mensaje += `📅 *FPP:* ${fpp}\n\n`;
             mensaje += `¿Qué horarios tiene disponibles? ¡Muchas gracias!`;
 
-            // Número con código de país México (52) + 9878690776
             const url = `https://wa.me/529878690776?text=${encodeURIComponent(mensaje)}`;
             window.open(url, '_blank');
         }
