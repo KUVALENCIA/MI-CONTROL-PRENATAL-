@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mi Control Prenatal</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#e84393">
+    <link rel="apple-touch-icon" href="icon.svg">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Mi Embarazo">
+    
+    <style>
+        :root {
+            --bg-body: #fff0f5; --bg-card: #ffffff; --text-main: #2c3e50; --text-muted: #7f8c8d;
+            --bg-input: #ffffff; --border-input: #f8a5c2; --bg-tab: #ffeaa7; --bg-clave: #fff5f8;
+            --border-clave: #ffd1dc; --text-input: #333; --primary: #e84393; --primary-hover: #d63031;
+        }
+
+        body.dark-mode {
+            --bg-body: #121212; --bg-card: #1e1e24; --text-main: #f5f6fa; --text-muted: #a4b0be;
+            --bg-input: #2d3436; --border-input: #e84393; --bg-tab: #2d3436; --bg-clave: #2d3436;
+            --border-clave: #e84393; --text-input: #f5f6fa; --primary: #ff7675;
+        }
+
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: var(--bg-body); color: var(--text-main); display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 20px; transition: background-color 0.3s, color 0.3s; }
+        .card { background-color: var(--bg-card); padding: 2rem; border-radius: 20px; box-shadow: 0 8px 25px rgba(232, 67, 147, 0.15); width: 100%; max-width: 520px; text-align: center; border: 1px solid var(--border-clave); position: relative; }
+        
+        .btn-theme { position: absolute; top: 20px; right: 20px; background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-main); }
+        h2 { color: var(--primary); margin-top: 0; font-size: 1.8rem; }
+        
+        .tabs { display: flex; justify-content: center; margin-bottom: 1.5rem; background: var(--bg-tab); padding: 5px; border-radius: 12px; gap: 5px; }
+        .tab-label { flex: 1; padding: 10px 5px; cursor: pointer; text-align: center; border-radius: 8px; font-weight: bold; color: var(--text-muted); transition: 0.3s; font-size: 0.85rem; }
+        input[type="radio"] { display: none; }
+        input[type="radio"]:checked + .tab-label { background-color: var(--bg-card); color: var(--primary); box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        
+        .input-group { margin-bottom: 1.2rem; text-align: left; }
+        label { display: block; margin-bottom: 0.4rem; color: var(--text-muted); font-weight: bold; font-size: 0.9rem; }
+        input[type="text"], input[type="date"], input[type="number"] { width: 100%; padding: 12px; border: 2px solid var(--border-input); border-radius: 10px; font-size: 1rem; box-sizing: border-box; background-color: var(--bg-input); color: var(--text-input); color-scheme: light dark; }
+        .row-inputs { display: flex; gap: 10px; } .col { flex: 1; }
+        
+        .action-buttons { display: flex; gap: 10px; margin-bottom: 20px; }
+        .btn-calc { flex: 2; background-color: var(--primary); color: white; border: none; padding: 14px 24px; font-size: 1.1rem; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-calc:hover { background-color: var(--primary-hover); }
+        .btn-reset { flex: 1; background-color: #636e72; color: white; border: none; padding: 14px 10px; font-size: 1rem; border-radius: 10px; cursor: pointer; font-weight: bold; }
+        
+        #resultado { margin-top: 1rem; padding-top: 1rem; border-top: 2px dashed var(--border-clave); display: none; text-align: left; }
+        
+        .perfil-card { background: linear-gradient(135deg, #ffeaa7, #fab1a0); color: #2d3436; padding: 15px; border-radius: 12px; margin-bottom: 15px; text-align: left; font-weight: bold; }
+        body.dark-mode .perfil-card { background: linear-gradient(135deg, #2d3436, #636e72); color: #f5f6fa; }
+
+        .dato-clave { background-color: var(--bg-clave); padding: 15px; border-radius: 12px; margin-bottom: 12px; border-left: 6px solid var(--primary); }
+        .dato-fpp { border-left-color: #d63031; } 
+        .dato-meses { border-left-color: #0984e3; } 
+        .dato-fruta { border-left-color: #e17055; } 
+        .dato-desarrollo { border-left-color: #00b894; }
+        .dato-estudios { border-left-color: #6c5ce7; }
+        .dato-vacunas { border-left-color: #00cec9; }
+        .dato-citas { border-left-color: #0984e3; }
+        
+        .dato-clave h3 { margin: 0; font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; }
+        .dato-clave p { margin: 5px 0 0 0; font-size: 1.15rem; color: var(--text-main); font-weight: bold; }
+        
+        .fruta-destacada { font-size: 1.3rem; display: flex; align-items: center; gap: 8px; }
+        .desarrollo-texto { font-size: 0.95rem !important; font-weight: normal !important; line-height: 1.5; margin-top: 8px !important; }
+        
+        .hitos-list { list-style: none; padding: 0; margin: 8px 0 0 0; font-size: 0.9rem; }
+        .hitos-list li { margin-bottom: 6px; border-bottom: 1px dashed var(--border-clave); padding-bottom: 6px; }
+        .hitos-list li:last-child { border-bottom: none; margin-bottom: 0; padding-bottom: 0; }
+        .rango-fecha { display: block; font-weight: bold; color: var(--primary); font-size: 0.95rem; }
+
+        .progress-container { margin-bottom: 20px; text-align: center; }
+        .progress-bg { background-color: var(--bg-tab); border-radius: 20px; height: 25px; width: 100%; overflow: hidden; }
+        .progress-fill { background: linear-gradient(90deg, #fd79a8, #e84393); height: 100%; width: 0%; border-radius: 20px; transition: width 1s ease-in-out; }
+        .progress-text { margin-top: 5px; font-size: 0.9rem; color: var(--text-muted); font-weight: bold; }
+
+        /* BOTONES DE AGENDA MÉDICA */
+        .citas-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+        .btn-cita-wa { width: 100%; background-color: #25D366; color: white; border: none; padding: 12px 14px; font-size: 0.95rem; border-radius: 10px; cursor: pointer; font-weight: bold; display: flex; align-items: center; justify-content: center; gap: 8px; transition: 0.3s; }
+        .btn-cita-wa:hover { background-color: #128C7E; }
+        .btn-cita-zcal { width: 100%; background-color: #0984e3; color: white; border: none; padding: 12px 14px; font-size: 0.95rem; border-radius: 10px; cursor: pointer; font-weight: bold; text-decoration: none; display: flex; align-items: center; justify-content: center; gap: 8px; box-sizing: border-box; transition: 0.3s; }
+        .btn-cita-zcal:hover { background-color: #0769b5; }
+        
+        .share-buttons { display: flex; gap: 10px; margin-top: 15px; flex-wrap: wrap; }
+        .btn-whatsapp { width: 100%; background-color: #6c5ce7; color: white; border: none; padding: 12px 10px; font-size: 0.95rem; border-radius: 10px; cursor: pointer; font-weight: bold; transition: 0.3s; }
+        .btn-whatsapp:hover { background-color: #5649c0; }
+
+        .print-header { display: none; }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <button class="btn-theme no-print" onclick="toggleTema()" id="btn-tema">🌙</button>
+
+        <div class="print-header"><h1>Mi Control Prenatal</h1></div>
+        <h2>Mi Embarazo 🌸</h2>
+        
+        <!-- DATOS DE LA PACIENTE -->
+        <div class="input-group">
+            <label for="nombre">Nombre de la Mamá:</label>
+            <input type="text" id="nombre" placeholder="Ej. María Pérez">
+        </div>
+
+        <div class="row-inputs">
+            <div class="col input-group">
+                <label for="fnac">Fecha de Nacimiento:</label>
+                <input type="date" id="fnac" onchange="calcularEdadDesdeNacimiento()" oninput="calcularEdadDesdeNacimiento()">
+            </div>
+            <div class="col input-group">
+                <label for="edad">Edad (Auto o Manual):</label>
+                <input type="number" id="edad" placeholder="Años" min="10" max="65">
+            </div>
+        </div>
+
+        <div class="tabs no-print">
+            <input type="radio" id="tab-fum" name="metodo" checked onclick="toggleInput('fum')">
+            <label for="tab-fum" class="tab-label">Por FUM</label>
+            <input type="radio" id="tab-eco-fpp" name="metodo" onclick="toggleInput('fpp')">
+            <label for="tab-eco-fpp" class="tab-label">Por FPP Eco</label>
+            <input type="radio" id="tab-eco-prev" name="metodo" onclick="toggleInput('prev')">
+            <label for="tab-eco-prev" class="tab-label">Eco Previo</label>
+        </div>
+
+        <div id="grupo-fum" class="input-group">
+            <label for="fum">Fecha de Última Menstruación:</label>
+            <input type="date" id="fum">
+        </div>
+
+        <div id="grupo-fpp" class="input-group" style="display: none;">
+            <label for="fpp-eco">Fecha Probable de Parto (Eco):</label>
+            <input type="date" id="fpp-eco">
+        </div>
+
+        <div id="grupo-prev" class="input-group" style="display: none;">
+            <label>Ultrasonido Previo:</label>
+            <div class="row-inputs" style="margin-bottom: 8px;">
+                <div class="col" style="flex: 2;"><input type="date" id="fecha-eco-prev"></div>
+            </div>
+            <div class="row-inputs">
+                <div class="col"><input type="number" id="eco-sem" placeholder="Sem" min="1" max="42"></div>
+                <div class="col"><input type="number" id="eco-dias" placeholder="Días" min="0" max="6"></div>
+            </div>
+        </div>
+
+        <div class="action-buttons no-print">
+            <button class="btn-calc" onclick="guardarYCalcular()">Calcular y Guardar</button>
+            <button class="btn-reset" onclick="reiniciarCalculadora()">Borrar</button>
+        </div>
+
+        <div id="resultado">
+            <div id="perfil-resumen" class="perfil-card"></div>
+
+            <div class="progress-container">
+                <div class="progress-bg"><div id="barra-visual" class="progress-fill"></div></div>
+                <div id="barra-texto" class="progress-text">0% Completado</div>
+            </div>
+            
+            <div class="dato-clave">
+                <h3>Edad Gestacional Actual</h3>
+                <p id="edad-texto">0 Semanas + 0 Días</p>
+            </div>
+
+            <!-- CORRELACIÓN CON MESES -->
+            <div class="dato-clave dato-meses">
+                <h3>Meses de Gestación</h3>
+                <p id="meses-texto">--</p>
+            </div>
+
+            <!-- TAMAÑO FRUTA -->
+            <div class="dato-clave dato-fruta">
+                <h3>Tamaño de tu bebé</h3>
+                <p id="fruta-texto" class="fruta-destacada">--</p>
+            </div>
+
+            <!-- CRONOGRAMA DE ESTUDIOS CLAVE -->
+            <div class="dato-clave dato-estudios">
+                <h3>📅 Cronograma de Estudios Clave</h3>
+                <ul id="lista-estudios" class="hitos-list">
+                    <!-- Se llena con JS -->
+                </ul>
+            </div>
+
+            <!-- VACUNACIÓN RECOMENDADA MÉXICO -->
+            <div class="dato-clave dato-vacunas">
+                <h3>💉 Vacunación Recomendada (México)</h3>
+                <ul id="lista-vacunas" class="hitos-list">
+                    <!-- Se llena con JS -->
+                </ul>
+            </div>
+
+            <!-- DESARROLLO SEMANA A SEMANA -->
+            <div class="dato-clave dato-desarrollo">
+                <h3>¿Qué pasa esta semana con tu bebé?</h3>
+                <p id="desarrollo-texto" class="desarrollo-texto">--</p>
+            </div>
+
+            <div class="dato-clave dato-fpp">
+                <h3>Fecha Probable de Parto (FPP)</h3>
+                <p id="fpp-texto">--/--/----</p>
+            </div>
+
+            <!-- NUEVO: AGENDAR CITA CON DR. KU VALENCIA JORGE CARLOS -->
+            <div class="dato-clave dato-citas no-print">
+                <h3>🩺 Agendar Consulta Prenatal</h3>
+                <p style="font-size: 0.95rem; font-weight: normal; margin-top: 6px; line-height: 1.4;">
+                    Agenda tu revisión o ultrasonido directamente con el <strong>Dr. Ku Valencia Jorge Carlos</strong>:
+                </p>
+                <div class="citas-buttons">
+                    <button onclick="agendarWhatsAppDoctor()" class="btn-cita-wa">
+                        💬 Agendar por WhatsApp (987 869 0776)
+                    </button>
+                    <a href="https://zcal.co/kuvalencia/30min" target="_blank" rel="noopener noreferrer" class="btn-cita-zcal">
+                        🗓️ Agendar Cita en Línea (30 min)
+                    </a>
+                </div>
+            </div>
+
+            <div class="share-buttons no-print">
+                <button onclick="enviarWhatsApp()" class="btn-whatsapp">📤 Compartir mi avance con familiares</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // MODO OSCURO
+        function inicializarTema() {
+            if (localStorage.getItem('temaEmbarazo') === 'oscuro') {
+                document.body.classList.add('dark-mode');
+                document.getElementById('btn-tema').innerText = '☀️';
+            }
+        }
+        function toggleTema() {
+            document.body.classList.toggle('dark-mode');
+            const esOscuro = document.body.classList.contains('dark-mode');
+            document.getElementById('btn-tema').innerText = esOscuro ? '☀️' : '🌙';
+            localStorage.setItem('temaEmbarazo', esOscuro ? 'oscuro' : 'claro');
+        }
+        inicializarTema();
+
+        // CÁLCULO AUTOMÁTICO DE EDAD DESDE FECHA DE NACIMIENTO (CON OPCIÓN MANUAL)
+        function calcularEdadDesdeNacimiento() {
+            const fnacVal = document.getElementById('fnac').value;
+            if (!fnacVal) return;
+
+            const hoy = new Date();
+            const nacimiento = new Date(fnacVal + 'T00:00:00');
+            if (isNaN(nacimiento.getTime())) return;
+
+            let edad = hoy.getFullYear() - nacimiento.getFullYear();
+            const diferenciaMeses = hoy.getMonth() - nacimiento.getMonth();
+
+            if (diferenciaMeses < 0 || (diferenciaMeses === 0 && hoy.getDate() < nacimiento.getDate())) {
+                edad--;
+            }
+
+            if (edad >= 0 && edad <= 110) {
+                document.getElementById('edad').value = edad;
+            }
+        }
+
+        // BASE DE DATOS SEMANA A SEMANA
+        const infoSemanas = [
+            { fruta: "Microscópico 🔬", desc: "El óvulo acaba de ser fecundado y comienza a dividirse camino al útero." },
+            { fruta: "Microscópico 🔬", desc: "Implantación en el revestimiento uterino. ¡Comienza el milagro de la vida!" },
+            { fruta: "Microscópico 🔬", desc: "Las células continúan multiplicándose rápidamente formando el blastocisto." },
+            { fruta: "Microscópico 🔬", desc: "Se empiezan a desarrollar la placenta temprana y el saco amniótico." },
+            { fruta: "⚫ Semilla de amapola", desc: "El embrión es diminuto. Se empiezan a formar el tubo neural, el corazón y los vasos sanguíneos." },
+            { fruta: "⚪ Semilla de sésamo", desc: "El corazón del embrión comienza a latir por primera vez y se esbozan los brotes de brazos y piernas." },
+            { fruta: "🟢 Lenteja", desc: "Se forman los rasgos faciales básicos, la vesícula óptica y los intestinos primitivos." },
+            { fruta: "🫐 Arándano", desc: "Crecen las manos y los pies con pequeñas membranas. Todos los órganos vitales continúan desarrollándose." },
+            { fruta: "🍇 Frambuesa", desc: "El embrión ya se mueve levemente (aunque aún no lo sientas). Sus orejas y párpados se forman." },
+            { fruta: "🍇 Uva", desc: "Termina la etapa embrionaria y comienza el período fetal. Sus articulaciones ya se pueden doblar." },
+            { fruta: "🍓 Fresa", desc: "El bebé ya puede tragar líquido amniótico y sus riñones empiezan a producir orina. Sus manitas están abiertas." },
+            { fruta: "🍈 Higo", desc: "Las uñas de los dedos comienzan a formarse y su perfil facial está casi definido." },
+            { fruta: "🍋 Lima", desc: "Los reflejos del feto están activos; puede encoger los dedos de los pies y chupar su dedo." },
+            { fruta: "🍑 Melocotón", desc: "Sus huellas dactilares únicas ya están impresas en sus pequeños dedos." },
+            { fruta: "🍋 Limón", desc: "Sus huesos se vuelven más densos y ya es capaz de percibir la luz a través de tu vientre." },
+            { fruta: "🍎 Manzana", desc: "Las piernas ya están más desarrolladas que los brazos y su sistema circulatorio funciona a pleno." },
+            { fruta: "🥑 Aguacate", desc: "El esqueleto comienza a endurecerse de cartílago a hueso sólido y acumula grasa corporal." },
+            { fruta: "🧅 Nabo", desc: "Empieza a desarrollar el sentido del oído; ya puede escuchar los latidos de tu corazón y tu voz." },
+            { fruta: "🫑 Pimiento", desc: "Está cubierto por una grasita protectora llamada 'vernix caseosa' que cuida su piel." },
+            { fruta: "🍅 Tomate grande", desc: "¡Mitad del camino! Tu bebé duerme y se despierta en horarios regulares." },
+            { fruta: "🍌 Plátano", desc: "Muy activo, patea y se estira con fuerza. Su cabello comienza a crecer en la cabeza." },
+            { fruta: "🥕 Zanahoria", desc: "Su aparato digestivo practica absorbiendo pequeñas cantidades de líquido amniótico." },
+            { fruta: "🥭 Papaya", desc: "Sus labios y cejas son mucho más distintivos. Sus pulmones producen sustancia surfactante." },
+            { fruta: "🍊 Toronja grande", desc: "Los vasos sanguíneos de sus pulmones se desarrollan para prepararse para la respiración al nacer." },
+            { fruta: "🌽 Mazorca de maíz", desc: "Gana peso rápidamente y su sentido del equilibrio se afina dentro del útero." },
+            { fruta: "🥦 Coliflor", desc: "Sus ojos ya pueden abrirse y cerrar, y responde con sobresaltos a ruidos fuertes externos." },
+            { fruta: "🥒 Calabacín", desc: "Las ondas cerebrales asociadas a la actividad auditiva y visual ya están operativas." },
+            { fruta: "🥦 Brócoli", desc: "Inicia el tercer trimestre. Sus sueños pueden incluir fases REM (movimiento ocular rápido)." },
+            { fruta: "🍆 Berenjena", desc: "Su cerebro controla la temperatura corporal y los movimientos respiratorios rítmicos." },
+            { fruta: "🎃 Calabaza bellota", desc: "La cantidad de grasa corporal aumenta, alisando las arrugas de su piel." },
+            { fruta: "🥬 Repollo grande", desc: "Gira la cabeza hacia los lados y sus uñas están completamente formadas." },
+            { fruta: "🥥 Coco", desc: "Tus anticuerpos pasan a su cuerpo para protegerlo de infecciones tras el nacimiento." },
+            { fruta: "🥔 Jícama", desc: "Practica constantemente la respiración tragando líquido y moviendo el diafragma." },
+            { fruta: "🍍 Piña", desc: "Su sistema inmunológico se fortalece y su desarrollo físico está prácticamente listo." },
+            { fruta: "🍈 Melón cantalupo", desc: "La mayoría de los órganos están maduros, a excepción de los pulmones que terminan detalles." },
+            { fruta: "🍈 Melón amarillo", desc: "Su piel se ve rosada y suave. Gana peso a un ritmo acelerado de unos 200g por semana." },
+            { fruta: "🥬 Lechuga romana", desc: "Se acomoda cabeza abajo encajándose en la pelvis preparándose para nacer." },
+            { fruta: "🥬 Acelga suiza", desc: "Término temprano. Su cuerpecito está listo para la vida fuera del útero en cualquier momento." },
+            { fruta: "🍉 Mini sandía", desc: "Embarazo a término completo. Las capas de grasa regulan su temperatura al nacer." },
+            { fruta: "🍉 Sandía pequeña", desc: "Todo está listo para el gran encuentro. El lanugo (vello fino) ha desaparecido casi por completo." },
+            { fruta: "🎃 Calabaza", desc: "¡Fecha estimada de parto! Tu bebé está preparado para conocer el mundo." },
+            { fruta: "🎃 Calabaza", desc: "Continúa monitoreando los movimientos de tu bebé con tranquilidad." },
+            { fruta: "🎃 Calabaza", desc: "Vigilancia médica estrecha para asegurar una llegada segura y amorosa." }
+        ];
+
+        let datosCompartir = {};
+
+        function toggleInput(modo) {
+            document.getElementById('grupo-fum').style.display = 'none';
+            document.getElementById('grupo-fpp').style.display = 'none';
+            document.getElementById('grupo-prev').style.display = 'none';
+            document.getElementById('resultado').style.display = 'none';
+            if (modo === 'fum') document.getElementById('grupo-fum').style.display = 'block';
+            if (modo === 'fpp') document.getElementById('grupo-fpp').style.display = 'block';
+            if (modo === 'prev') document.getElementById('grupo-prev').style.display = 'block';
+        }
+
+        function guardarYCalcular() {
+            const nombre = document.getElementById('nombre').value;
+            const fnac = document.getElementById('fnac').value;
+            let edad = document.getElementById('edad').value;
+
+            if (fnac && !edad) {
+                calcularEdadDesdeNacimiento();
+                edad = document.getElementById('edad').value;
+            }
+            
+            localStorage.setItem('paciente_nombre', nombre);
+            localStorage.setItem('paciente_edad', edad);
+            localStorage.setItem('paciente_fnac', fnac);
+
+            if(document.getElementById('tab-fum').checked) {
+                localStorage.setItem('metodo_activo', 'fum');
+                localStorage.setItem('val_fum', document.getElementById('fum').value);
+            } else if(document.getElementById('tab-eco-fpp').checked) {
+                localStorage.setItem('metodo_activo', 'fpp');
+                localStorage.setItem('val_fpp', document.getElementById('fpp-eco').value);
+            } else {
+                localStorage.setItem('metodo_activo', 'prev');
+                localStorage.setItem('val_prev_f', document.getElementById('fecha-eco-prev').value);
+                localStorage.setItem('val_prev_s', document.getElementById('eco-sem').value);
+                localStorage.setItem('val_prev_d', document.getElementById('eco-dias').value);
+            }
+
+            calcularEmbarazo();
+        }
+
+        function cargarDatosGuardados() {
+            if(localStorage.getItem('paciente_nombre') || localStorage.getItem('metodo_activo')) {
+                document.getElementById('nombre').value = localStorage.getItem('paciente_nombre') || '';
+                document.getElementById('fnac').value = localStorage.getItem('paciente_fnac') || '';
+                document.getElementById('edad').value = localStorage.getItem('paciente_edad') || '';
+                
+                if (document.getElementById('fnac').value && !document.getElementById('edad').value) {
+                    calcularEdadDesdeNacimiento();
+                }
+                
+                const metodo = localStorage.getItem('metodo_activo');
+                if(metodo === 'fum') {
+                    document.getElementById('tab-fum').checked = true;
+                    document.getElementById('fum').value = localStorage.getItem('val_fum');
+                    toggleInput('fum');
+                } else if(metodo === 'fpp') {
+                    document.getElementById('tab-eco-fpp').checked = true;
+                    document.getElementById('fpp-eco').value = localStorage.getItem('val_fpp');
+                    toggleInput('fpp');
+                } else if(metodo === 'prev') {
+                    document.getElementById('tab-eco-prev').checked = true;
+                    document.getElementById('fecha-eco-prev').value = localStorage.getItem('val_prev_f');
+                    document.getElementById('eco-sem').value = localStorage.getItem('val_prev_s');
+                    document.getElementById('eco-dias').value = localStorage.getItem('val_prev_d');
+                    toggleInput('prev');
+                }
+                if (metodo) calcularEmbarazo();
+            }
+        }
+
+        function formatearRango(inicio, fin) {
+            const opts = { day: 'numeric', month: 'short' };
+            return `<span class="rango-fecha">${inicio.toLocaleDateString('es-ES', opts)} al ${fin.toLocaleDateString('es-ES', opts)}</span>`;
+        }
+
+        function calcularEmbarazo() {
+            const nombre = document.getElementById('nombre').value || "Mamá";
+            const edadVal = document.getElementById('edad').value;
+            const edad = edadVal ? `${edadVal} años` : "";
+            
+            const tabFum = document.getElementById('tab-fum').checked;
+            const tabFpp = document.getElementById('tab-eco-fpp').checked;
+            const tabPrev = document.getElementById('tab-eco-prev').checked;
+            
+            const hoy = new Date();
+            hoy.setHours(0, 0, 0, 0);
+            let fppCalculada, fechaInicio;
+
+            if (tabFum) {
+                const inputVal = document.getElementById('fum').value;
+                if (!inputVal) return alert("Por favor ingresa tu FUM");
+                fechaInicio = new Date(inputVal + 'T00:00:00');
+                fppCalculada = new Date(fechaInicio);
+                fppCalculada.setDate(fechaInicio.getDate() + 280);
+            } else if (tabFpp) {
+                const inputVal = document.getElementById('fpp-eco').value;
+                if (!inputVal) return alert("Por favor ingresa la FPP del eco");
+                fppCalculada = new Date(inputVal + 'T00:00:00');
+                fechaInicio = new Date(fppCalculada);
+                fechaInicio.setDate(fppCalculada.getDate() - 280);
+            } else if (tabPrev) {
+                const fechaEcoInput = document.getElementById('fecha-eco-prev').value;
+                const semInput = parseInt(document.getElementById('eco-sem').value);
+                const diasInput = parseInt(document.getElementById('eco-dias').value) || 0;
+                if (!fechaEcoInput || isNaN(semInput)) return alert("Ingresa la fecha y semanas del eco previo.");
+                const fechaEco = new Date(fechaEcoInput + 'T00:00:00');
+                const diasDeEmbarazoAlEco = (semInput * 7) + diasInput;
+                fechaInicio = new Date(fechaEco);
+                fechaInicio.setDate(fechaEco.getDate() - diasDeEmbarazoAlEco);
+                fppCalculada = new Date(fechaInicio);
+                fppCalculada.setDate(fechaInicio.getDate() + 280);
+            }
+
+            const diferenciaTiempo = hoy - fechaInicio;
+            const diasTotales = Math.floor(diferenciaTiempo / (1000 * 60 * 60 * 24));
+            if (diasTotales < 0 && tabFum) return alert("La fecha seleccionada es futura.");
+            
+            const semanas = Math.floor(diasTotales / 7);
+            const diasRestantes = diasTotales % 7;
+
+            // --- CORRELACIÓN CON MESES ---
+            const mesesLunares = (diasTotales / 28).toFixed(1);
+            const mesesCalendarioCompletos = Math.floor(semanas / 4.33);
+            let textoMeses = `${semanas} semanas equivalen aprox. a ${mesesCalendarioCompletos} meses calendario (${mesesLunares} meses lunares)`;
+
+            // --- TAMAÑO BEBÉ (FRUTA) ---
+            let indiceFruta = semanas;
+            if(indiceFruta < 4) indiceFruta = 4;
+            if(indiceFruta > 42) indiceFruta = 42;
+            const infoActual = infoSemanas[indiceFruta];
+
+            // --- CÁLCULO DE HITOS Y ESTUDIOS ---
+            const ecoGenInicio = new Date(fechaInicio); ecoGenInicio.setDate(fechaInicio.getDate() + 77);
+            const ecoGenFin = new Date(fechaInicio); ecoGenFin.setDate(fechaInicio.getDate() + 97);
+            
+            const ecoMorfoInicio = new Date(fechaInicio); ecoMorfoInicio.setDate(fechaInicio.getDate() + 140);
+            const ecoMorfoFin = new Date(fechaInicio); ecoMorfoFin.setDate(fechaInicio.getDate() + 168);
+
+            const diabInicio = new Date(fechaInicio); diabInicio.setDate(fechaInicio.getDate() + 168);
+            const diabFin = new Date(fechaInicio); diabFin.setDate(fechaInicio.getDate() + 196);
+
+            document.getElementById('lista-estudios').innerHTML = `
+                <li><strong>Ultrasonido Genético (11 - 13.6 sem):</strong> ${formatearRango(ecoGenInicio, ecoGenFin)}</li>
+                <li><strong>Ultrasonido Estructural (20 - 24 sem):</strong> ${formatearRango(ecoMorfoInicio, ecoMorfoFin)}</li>
+                <li><strong>Tamizaje Diabetes Gestacional (24 - 28 sem):</strong> ${formatearRango(diabInicio, diabFin)}</li>
+            `;
+
+            document.getElementById('lista-vacunas').innerHTML = `
+                <li><strong>Vacuna Tdpa (Tosferina, Tétanos, Difteria):</strong> Recomendada a partir de la semana 20 (ideal 3er trimestre).</li>
+                <li><strong>Influenza y COVID-19:</strong> Aplicación estacional en cualquier trimestre.</li>
+                <li><strong>Virus Sincicial Respiratorio (VSR):</strong> Aplicar entre semana 32 y 36 (protege al recién nacido).</li>
+            `;
+
+            let porcentaje = (diasTotales / 280) * 100;
+            if (porcentaje > 100) porcentaje = 100;
+            if (porcentaje < 0) porcentaje = 0;
+
+            const opts = { day: 'numeric', month: 'long', year: 'numeric' };
+            
+            document.getElementById('perfil-resumen').innerHTML = `👤 Mamá: ${nombre} ${edad ? '('+edad+')' : ''}`;
+            
+            document.getElementById('fpp-texto').innerText = fppCalculada.toLocaleDateString('es-ES', opts);
+            document.getElementById('edad-texto').innerText = `${semanas} Semanas + ${diasRestantes} Días`;
+            document.getElementById('meses-texto').innerText = textoMeses;
+            document.getElementById('fruta-texto').innerText = infoActual.fruta;
+            document.getElementById('desarrollo-texto').innerText = infoActual.desc;
+            
+            document.getElementById('barra-visual').style.width = "0%";
+            setTimeout(() => { document.getElementById('barra-visual').style.width = porcentaje + "%"; }, 50);
+            document.getElementById('barra-texto').innerText = `${porcentaje.toFixed(1)}% Completado`;
+            
+            document.getElementById('resultado').style.display = 'block';
+
+            datosCompartir = {
+                nombre: nombre,
+                edad: edad,
+                edadGestacional: `${semanas} Semanas y ${diasRestantes} Días`,
+                meses: textoMeses,
+                fruta: infoActual.fruta,
+                fpp: fppCalculada.toLocaleDateString('es-ES', opts)
+            };
+        }
+
+        function reiniciarCalculadora() {
+            localStorage.clear();
+            document.getElementById('nombre').value = '';
+            document.getElementById('edad').value = '';
+            document.getElementById('fnac').value = '';
+            document.getElementById('fum').value = '';
+            document.getElementById('fpp-eco').value = '';
+            document.getElementById('fecha-eco-prev').value = '';
+            document.getElementById('eco-sem').value = '';
+            document.getElementById('eco-dias').value = '';
+            document.getElementById('resultado').style.display = 'none';
+        }
+
+        // AGENDAR DIRECTAMENTE CON EL DR. KU VALENCIA JORGE CARLOS VÍA WHATSAPP
+        function agendarWhatsAppDoctor() {
+            const nombre = datosCompartir.nombre || "Paciente";
+            const edadTexto = datosCompartir.edad ? ` (${datosCompartir.edad})` : '';
+            const eg = datosCompartir.edadGestacional || "en curso";
+            const fpp = datosCompartir.fpp || "por confirmar";
+
+            let mensaje = `Hola *Dr. Ku Valencia Jorge Carlos*, buenas tardes. 👋\n\n`;
+            mensaje += `Me gustaría agendar una cita de control prenatal.\n\n`;
+            mensaje += `👤 *Paciente:* ${nombre}${edadTexto}\n`;
+            mensaje += `🤰 *Edad Gestacional:* ${eg}\n`;
+            mensaje += `📅 *FPP:* ${fpp}\n\n`;
+            mensaje += `¿Qué horarios tiene disponibles? ¡Muchas gracias!`;
+
+            // Número con código de país México (52) + 9878690776
+            const url = `https://wa.me/529878690776?text=${encodeURIComponent(mensaje)}`;
+            window.open(url, '_blank');
+        }
+
+        function enviarWhatsApp() {
+            const edadTexto = datosCompartir.edad ? ` (${datosCompartir.edad})` : '';
+            let mensaje = `🤰 *Mi Control Prenatal - ${datosCompartir.nombre}${edadTexto}*\n\n`;
+            mensaje += `✨ *Edad Gestacional:* ${datosCompartir.edadGestacional}\n`;
+            mensaje += `📅 *Equivalencia:* ${datosCompartir.meses}\n`;
+            mensaje += `👶 *Tamaño de mi bebé:* ${datosCompartir.fruta}\n`;
+            mensaje += `🍼 *Fecha Probable de Parto:* ${datosCompartir.fpp}\n\n`;
+            mensaje += `_Seguimiento de embarazo guardado en mi celular_ 💕`;
+
+            const url = `https://wa.me/?text=${encodeURIComponent(mensaje)}`;
+            window.open(url, '_blank');
+        }
+
+        window.onload = cargarDatosGuardados;
+
+        // --- SISTEMA DE ACTUALIZACIÓN DE PWA ---
+        let refreshing = false;
+
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!refreshing) {
+                window.location.reload();
+                refreshing = true;
+            }
+        });
+
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js').then(reg => {
+                    console.log('Service Worker registrado con éxito', reg.scope);
+
+                    reg.addEventListener('updatefound', () => {
+                        const newWorker = reg.installing;
+                        newWorker.addEventListener('statechange', () => {
+                            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                                if (confirm('¡Hay una nueva versión de Mi Control Prenatal disponible! ¿Deseas actualizar ahora?')) {
+                                    newWorker.postMessage('SKIP_WAITING');
+                                }
+                            }
+                        });
+                    });
+                }).catch(err => console.log('PWA error', err));
+            });
+        }
+    </script>
+</body>
+</html>
