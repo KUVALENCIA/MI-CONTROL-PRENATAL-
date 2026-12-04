@@ -1,5 +1,5 @@
 // IMPORTANTE: Cambia 'v1' a 'v2', 'v3', etc., cada vez que subas mejoras a GitHub
-const CACHE_NAME = 'mi-embarazo-v1';
+const CACHE_NAME = 'mi-embarazo-v2';
 
 const urlsToCache = [
   './',
